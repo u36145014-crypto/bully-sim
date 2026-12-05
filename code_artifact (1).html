@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>轉角之後：校園互動體驗模擬器</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts Noto Sans TC 確保繁體中文清晰美觀 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            transition: background-color 0.8s ease, filter 0.8s ease;
+            overflow-x: hidden;
+        }
+
+        /* 壓力濾鏡效果：隨著週三持續性霸凌增加壓抑感 */
+        .stress-level-0 {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+        }
+        .stress-level-1 {
+            background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%);
+        }
+        .stress-level-2 {
+            background: linear-gradient(135deg, #94a3b8 0%, #475569 100%);
+        }
+        .stress-level-hope {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 50%, #e0f2fe 100%);
+        }
+
+        /* 微動畫與過場 */
+        @keyframes fadeInSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-enter {
+            animation: fadeInSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes pulseSlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .animate-pulse-slow {
+            animation: pulseSlow 3s infinite ease-in-out;
+        }
+
+        /* 模擬手機聊天室滾動條 */
+        .chat-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .chat-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .chat-scroll::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.5);
+            border-radius: 9999px;
+        }
+
+        /* 選項按鈕懸停特效 */
+        .choice-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .choice-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .choice-btn:active {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="stress-level-0 min-h-screen text-slate-800 flex flex-col justify-between selection:bg-indigo-200 selection:text-indigo-900">
+
+    <!-- 頂部導覽與進度列 -->
+    <header class="w-full bg-white/85 backdrop-blur-md shadow-sm border-b border-slate-200/80 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md font-bold text-lg">
+                    轉
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-800 text-base sm:text-lg leading-tight">轉角之後：校園互動體驗模擬器</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">反霸凌教育互動課程｜辨識持續性、意圖傷害與權力不對等</p>
+                </div>
+            </div>
+
+            <!-- 階段指示器 -->
+            <div class="flex items-center gap-1.5 sm:gap-2 text-xs font-medium">
+                <span id="nav-stage-1" class="px-2.5 py-1 rounded-full bg-indigo-600 text-white shadow-sm transition-colors">1. 情境體驗</span>
+                <span class="text-slate-300">→</span>
+                <span id="nav-stage-2" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 transition-colors">2. 核心三要素</span>
+                <span class="text-slate-300">→</span>
+                <span id="nav-stage-3" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 transition-colors">3. 實戰辨識</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main id="app-container" class="flex-grow max-w-5xl w-full mx-auto px-4 py-6 sm:py-8 flex flex-col justify-center">
+        <!-- 畫面將由 JavaScript 動態渲染 -->
+    </main>
+
+    <!-- 覺察提示卡 Modal (彈出視窗) -->
+    <div id="awareness-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-indigo-100 animate-enter relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
+            <div class="flex items-center gap-3 mb-4">
+                <div id="modal-icon" class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-2xl shrink-0">
+                    💡
+                </div>
+                <div>
+                    <span id="modal-badge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 mb-1">
+                        核心要素覺察
+                    </span>
+                    <h3 id="modal-title" class="text-xl font-bold text-slate-800">標題</h3>
+                </div>
+            </div>
+            <div id="modal-body" class="text-slate-600 text-sm sm:text-base leading-relaxed space-y-3 mb-6 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                <!-- 動態內容 -->
+            </div>
+            <button id="modal-close-btn" class="w-full py-3.5 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base shadow-lg shadow-indigo-200 transition-all cursor-pointer">
+                我理解了，繼續體驗
+            </button>
+        </div>
+    </div>
+
+    <!-- 頁尾 -->
+    <footer class="w-full bg-white/70 border-t border-slate-200/70 py-3 px-4 text-center text-xs text-slate-500">
+        教育部反霸凌專線：<strong class="text-indigo-700 font-bold">1953</strong>（24小時免付費諮詢與通報）｜友善校園，從你我開始
+    </footer>
+
+    <script>
+        // ==========================================
+        // 1. 遊戲狀態管理與 SVG 角色插畫庫
+        // ==========================================
+        const state = {
+            currentScreen: 'intro', // intro, stage1, stage2, stage3, summary
+            sceneIndex: 0,
+            stats: {
+                energy: 85,   // 心理能量
+                support: 30,  // 社交支持
+                courage: 40   // 求助勇氣
+            },
+            selectedRoute: null, // 'silent', 'please', 'teacher', 'friend'
+            viewedConcepts: new Set(),
+            quizIndex: 0,
+            quizScore: 0,
+            quizAnswers: []
+        };
+
+        // SVG 頭像生成器
+        const avatars = {
+            xiaoyu: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="50" r="48" fill="#dbeafe"/><circle cx="50" cy="45" r="22" fill="#fde68a"/><path d="M28 42 Q50 18 72 42 Q72 25 50 20 Q28 25 28 42" fill="#334155"/><circle cx="43" cy="46" r="2.5" fill="#1e293b"/><circle cx="57" cy="46" r="2.5" fill="#1e293b"/><path d="M44 55 Q50 58 56 55" stroke="#1e293b" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M25 88 Q50 68 75 88" fill="#3b82f6"/></svg>`,
+            akai: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="50" r="48" fill="#fee2e2"/><circle cx="50" cy="45" r="23" fill="#fed7aa"/><path d="M26 38 L38 22 L50 28 L62 20 L74 38 Q65 24 50 24 Q35 24 26 38" fill="#1e293b"/><path d="M38 42 L46 44 M62 42 L54 44" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/><circle cx="43" cy="47" r="2.5" fill="#1e293b"/><circle cx="57" cy="47" r="2.5" fill="#1e293b"/><path d="M43 56 Q52 52 58 57" stroke="#1e293b" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M22 88 Q50 66 78 88" fill="#ef4444"/></svg>`,
+            classmate: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="50" r="48" fill="#f1f5f9"/><circle cx="50" cy="45" r="21" fill="#fde68a"/><path d="M29 40 Q50 20 71 40" fill="#475569"/><circle cx="43" cy="46" r="2.5" fill="#1e293b"/><circle cx="57" cy="46" r="2.5" fill="#1e293b"/><ellipse cx="50" cy="55" rx="4" ry="3" fill="#1e293b"/><path d="M26 88 Q50 70 74 88" fill="#64748b"/></svg>`,
+            xiaqing: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="50" r="48" fill="#dcfce7"/><circle cx="50" cy="46" r="21" fill="#fef08a"/><path d="M27 45 Q27 20 50 20 Q73 20 73 45 L76 68 L67 65 L67 42 Q50 30 33 42 L33 65 L24 68 Z" fill="#78350f"/><circle cx="43" cy="47" r="2.5" fill="#1e293b"/><circle cx="57" cy="47" r="2.5" fill="#1e293b"/><path d="M44 55 Q50 61 56 55" stroke="#1e293b" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M26 88 Q50 70 74 88" fill="#10b981"/></svg>`,
+            teacher: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="50" r="48" fill="#fef3c7"/><circle cx="50" cy="45" r="22" fill="#fed7aa"/><path d="M28 42 Q50 16 72 42" fill="#334155"/><rect x="36" y="42" width="11" height="8" rx="2" stroke="#1e293b" stroke-width="2" fill="none"/><rect x="53" y="42" width="11" height="8" rx="2" stroke="#1e293b" stroke-width="2" fill="none"/><line x1="47" y1="46" x2="53" y2="46" stroke="#1e293b" stroke-width="2"/><path d="M43 56 Q50 62 57 56" stroke="#1e293b" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M24 88 Q50 66 76 88" fill="#d97706"/></svg>`
+        };
+
+        // ==========================================
+        // 2. 第一階段：週一至週五情境劇本資料
+        // ==========================================
+        const storyScenes = [
+            // Scene 0: 週一（權力不對等）
+            {
+                id: 'mon',
+                day: '週一｜早自習下課',
+                location: '八年三班教室・走廊旁',
+                stressClass: 'stress-level-0',
+                speaker: '阿凱（班上籃球隊隊長・風雲人物）',
+                avatar: 'akai',
+                illustrationTitle: '眾目睽睽下的起鬨',
+                narration: '你（小宇）剛轉學到這所學校第二週，還在努力適應新環境。下課時，全班人緣最好、在社團與班級極具話語權的「阿凱」帶著三四個跟班走過來，故意大聲模仿你剛才自我介紹時帶點南部鄉音的語調，還指著你略顯寬鬆的舊運動服哄堂大笑。',
+                dialogue: '「哈哈哈哈！你講話那個腔調是從哪個鄉下來的啊？還有這件外套，是穿你阿公的嗎？大家快來看喔！」',
+                chatMessages: [
+                    { sender: '系統通知', text: '你已被加入「803班級非官方群組」', type: 'system' },
+                    { sender: '阿凱', text: '今天轉學生自我介紹差點笑死我😂', time: '08:15', isMe: false },
+                    { sender: '跟班大偉', text: '那個腔調真的超有事哈哈哈', time: '08:16', isMe: false }
+                ],
+                choices: [
+                    {
+                        text: '鼓起勇氣小聲反駁：「請不要這樣學我說話，我覺得很不舒服。」',
+                        statDelta: { energy: -15, support: -5, courage: +5 },
+                        feedback: '你試圖為自己發聲，但阿凱的跟班立刻起鬨「哎唷轉學生生氣了喔～開不起玩笑喔！」，周圍十幾位同學都在看熱鬧，沒有人敢替你說話。在人數與社交地位懸殊下，你的反駁被淹沒在笑聲中。',
+                        awareness: {
+                            badge: '霸凌要素一：權力不對等 (Power Imbalance)',
+                            icon: '⚖️',
+                            title: '為什麼反駁卻顯得無力？',
+                            content: `<p>在這個情境中，阿凱擁有<strong>極高的班級聲望、人際影響力與人數優勢（跟班群體）</strong>，而剛轉學的小宇孤身一人、缺乏人脈支持。</p>
+                                      <p class="mt-2 text-indigo-900 font-medium">💡 關鍵理解：「權力不對等」不只體現在體型大小，更常出現在<strong>社交地位、人數多寡、話語權或網路聲量</strong>的落差。這使得受凌者很難單靠自己的力量制止對方的行為。</p>`
+                        }
+                    },
+                    {
+                        text: '低頭假裝整理書包，沉默不語希望他們趕快離開。',
+                        statDelta: { energy: -15, support: -5, courage: -5 },
+                        feedback: '你選擇忍耐不回嘴，但阿凱見你沒有反應，反而覺得你好欺負，變本加厲地拍了你的桌子一下才帶著人笑著離開。周圍同學雖然覺得不妥，卻因為怕得罪阿凱而選擇保持沉默。',
+                        awareness: {
+                            badge: '霸凌要素一：權力不對等 (Power Imbalance)',
+                            icon: '⚖️',
+                            title: '沉默背後的權力落差',
+                            content: `<p>當行為人具備<strong>班級風雲人物的地位與多數跟班</strong>時，旁觀同學往往因為害怕成為下一個目標而不敢發聲，形成孤立無援的處境。</p>
+                                      <p class="mt-2 text-indigo-900 font-medium">💡 關鍵理解：「權力不對等」讓受凌者陷入「反擊沒用、沉默又被當成默許」的兩難，這正是校園霸凌與一般同學吵架最大的不同之一。</p>`
+                        }
+                    }
+                ]
+            },
+            // Scene 1: 週二（意圖傷害）
+            {
+                id: 'tue',
+                day: '週二｜午休結束與放學後',
+                location: '教室座位 ＆ 班級 LINE 群組',
+                stressClass: 'stress-level-1',
+                speaker: '阿凱（在全班群組標註你）',
+                avatar: 'akai',
+                illustrationTitle: '「只是開玩笑」的惡意迷因',
+                narration: '週二下午要交數學作業時，你發現放在抽屜的作業本不見了，最後竟然在教室後方的資源回收桶旁邊找到，封面還沾了污漬。放學回家打開手機，發現阿凱把偷拍你趴在桌上睡覺流口水的醜照，P圖做成「轉學生鄉下進城記」迷因發在班群裡。',
+                dialogue: '「幹嘛擺臭臉？我幫你做梗圖讓你變班上紅人耶！只是開個玩笑而已，你該不會這麼玩不起吧？」',
+                chatMessages: [
+                    { sender: '阿凱', text: '[圖片：小宇睡覺被醜化P圖.jpg] 幫大家提神一下🤣', time: '17:42', isMe: false },
+                    { sender: '阿凱', text: '@小宇 只是開玩笑啦，幹嘛這麼嚴肅，玩不起喔？', time: '17:45', isMe: false },
+                    { sender: '路人同學A', text: '哈哈哈好鬧（貼圖）', time: '17:46', isMe: false }
+                ],
+                choices: [
+                    {
+                        text: '在群組裡回覆：「這不好笑，請把照片刪掉。」',
+                        statDelta: { energy: -15, support: 0, courage: +5 },
+                        feedback: '你明確表達了拒絕，但阿凱不但沒有道歉，反而回了一句「笑死，玻璃心碎滿地」，還繼續在群組裡洗版嘲諷。',
+                        awareness: {
+                            badge: '霸凌要素二：意圖傷害 (Intentional Harm)',
+                            icon: '🎯',
+                            title: '「只是開玩笑」能當作免死金牌嗎？',
+                            content: `<p>阿凱<strong>明知</strong>藏作業本、散布醜化照片會讓小宇難堪與痛苦，尤其在小宇已經表達不舒服後仍繼續嘲諷，這絕非無心之過，而是<strong>刻意造成社交與心理傷害</strong>。</p>
+                                      <p class="mt-2 text-indigo-900 font-medium">💡 關鍵理解：真正的玩笑是「雙方都覺得好笑」；當只有一方在笑、另一方感到受傷卻仍被刻意針對時，就是具備<strong>「意圖傷害」</strong>的霸凌行為。</p>`
+                        }
+                    },
+                    {
+                        text: '默默把手機關靜音，不敢在群組裡多說任何一句話。',
+                        statDelta: { energy: -20, support: -5, courage: -5 },
+                        feedback: '你把手機螢幕蓋上，心臟跳得很快，滿腦子都在想明天去學校大家會怎麼看你。那些「開玩笑」的字眼像針一樣刺進心裡。',
+                        awareness: {
+                            badge: '霸凌要素二：意圖傷害 (Intentional Harm)',
+                            icon: '🎯',
+                            title: '辨識包裝在幽默下的惡意',
+                            content: `<p>許多校園霸凌行為人常把「我只是開玩笑」、「你太敏感了」當作藉口，企圖把責任推給受傷的人。</p>
+                                      <p class="mt-2 text-indigo-900 font-medium">💡 關鍵理解：判斷是否為<strong>「意圖傷害」</strong>，要看行為人是否明知該舉動會貶抑、孤立或傷害他人卻仍故意為之（包含藏物品、網路醜化、散布謠言）。</p>`
+                        }
+                    }
+                ]
+            },
+            // Scene 2: 週三（持續性）
+            {
+                id: 'wed',
+                day: '週三｜連續第三天的循環',
+                location: '從早自習到深夜的每一刻',
+                stressClass: 'stress-level-2',
+                speaker: '內心的聲音（小宇）',
+                avatar: 'xiaoyu',
+                illustrationTitle: '無處可逃的窒息感',
+                narration: '到了週三，這一切並沒有停止。早上進教室時，經過阿凱座位旁又聽到故意壓低的嗤笑聲；分組討論時，原本想跟你一組的同學看了一眼阿凱後，尷尬地走開了；晚上回到家，手機依然時不時跳出群組裡影射你的酸言酸語。螢幕的光線彷彿變得越來越沉重……',
+                dialogue: '「週一、週二、週三……每天睜開眼一想到要去學校，胃就開始絞痛。這到底還要持續多久？是不是我真的哪裡做錯了？」',
+                chatMessages: [
+                    { sender: '跟班大偉', text: '今天體育課分組沒人要跟某人一組欸 笑死', time: '20:12', isMe: false },
+                    { sender: '阿凱', text: '噓，小聲點，等一下又有人要哭哭說被欺負囉', time: '20:14', isMe: false },
+                    { sender: '系統提示', text: '你的「心理能量」已降至警戒線以下！', time: '20:15', isMe: 'system' }
+                ],
+                choices: [
+                    {
+                        text: '感受到深深的疲憊與自我懷疑，勉強撐過週三的夜晚。',
+                        statDelta: { energy: -20, support: -5, courage: 0 },
+                        feedback: '連續三天的精神緊繃讓你連睡眠都變得不安穩。你開始懷疑是不是自己的問題，這正是長期處於霸凌環境下最常見的心理耗竭。',
+                        awareness: {
+                            badge: '霸凌要素三：持續性 (Persistence)',
+                            icon: '🔄',
+                            title: '為什麼「每天重複」會讓人崩潰？',
+                            content: `<p>單一次的口角或許還能消化，但從週一到週三，從實體教室延伸到放學後的網路群組，<strong>惡意行為反覆、持續地發生</strong>，讓受凌者連回到家都無法獲得喘息。</p>
+                                      <p class="mt-2 text-indigo-900 font-medium">💡 關鍵理解：<strong>「持續性」</strong>是指傷害行為並非偶發的單一事件，而是在一段時間內一再重複，累積成難以承受的心理創傷。</p>`
+                        }
+                    }
+                ]
+            },
+            // Scene 3: 週四（關鍵抉擇）
+            {
+                id: 'thu',
+                day: '週四｜午休時間・轉折點',
+                location: '教室走廊與輔導室方向',
+                stressClass: 'stress-level-1',
+                speaker: '坐在隔壁的女生・小晴',
+                avatar: 'xiaqing',
+                illustrationTitle: '站在十字路口的你',
+                narration: '週四午休，你獨自坐在走廊長椅上發呆。這時，平常安靜但眼神友善的鄰座同學「小晴」走過來遞給你一張面紙，小聲地說：「那個……這幾天阿凱他們做的事我都看到了，我覺得他們太過分了。如果你需要幫忙，我可以陪你。」同時，你口袋裡的手機也存著這幾天群組對話的畫面。面對現況，你決定怎麼做？',
+                dialogue: '「小宇，這不是你的錯。如果你決定要找老師或輔導室，我可以幫你作證！」',
+                chatMessages: [
+                    { sender: '小晴（私訊）', text: '我有把前兩天阿凱在群組發你醜照的畫面截圖下來了，如果你需要隨時跟我說！', time: '12:35', isMe: false }
+                ],
+                choices: [
+                    {
+                        id: 'teacher',
+                        text: '【收集證據並求助】把群組截圖與事件時間記錄下來，請小晴陪同一起去找導師與輔導老師。',
+                        statDelta: { energy: +25, support: +45, courage: +45 },
+                        feedback: '你深吸一口氣，決定不再獨自承擔！你整理了週一到週三的事件經過與群組截圖，和小晴一起走進了導師辦公室與輔導室。',
+                        awareness: null
+                    },
+                    {
+                        id: 'friend',
+                        text: '【向友善同儕傾訴】雖然還不敢立刻找老師，但決定接受小晴的善意，向她傾訴並一起討論對策。',
+                        statDelta: { energy: +15, support: +35, courage: +25 },
+                        feedback: '你向小晴說出了這幾天的委屈與恐懼。發現「原來有人站在我這邊」的那一刻，心裡的巨石終於鬆動了一些，你們決定先一起保存證據，明天鼓起勇氣找輔導老師。',
+                        awareness: null
+                    },
+                    {
+                        id: 'please',
+                        text: '【試圖討好迎合】買飲料請阿凱跟他的跟班喝，希望透過順從讓他們放過自己。',
+                        statDelta: { energy: -15, support: -10, courage: -15 },
+                        feedback: '阿凱拿走了飲料，嘴上說「算你識相」，但隔天卻變本加厲地叫你幫忙跑腿買午餐。討好並不能消除權力不對等，反而讓對方覺得你更好控制。',
+                        awareness: null
+                    },
+                    {
+                        id: 'silent',
+                        text: '【繼續沉默吞忍】婉拒小晴的好意，心想「再忍一下應該就會過去了吧」，把所有情緒往肚裡吞。',
+                        statDelta: { energy: -20, support: -15, courage: -20 },
+                        feedback: '你婉拒了小晴的協助，繼續一個人扛下所有壓力。沒有外界介入的情況下，阿凱的行為在週五依然沒有停止，你感到越來越孤立。',
+                        awareness: null
+                    }
+                ]
+            },
+            // Scene 4: 週五（動態結局）
+            {
+                id: 'fri',
+                day: '週五｜一週的總結',
+                location: '校園・陽光灑落的轉角',
+                isEnding: true
+            }
+        ];
+
+        // ==========================================
+        // 3. 第二階段：核心三要素圖鑑資料
+        // ==========================================
+        const coreConcepts = [
+            {
+                id: 'persistence',
+                icon: '🔄',
+                en: 'Persistence',
+                title: '一、持續性',
+                color: 'amber',
+                summary: '不是偶發的單一衝突，而是一段時間內反覆、長期的發生。',
+                storyLink: '【劇中回顧】週一的言語嘲笑、週二的藏作業與群組P圖、週三的排擠與深夜酸言，連續多日不斷重複，讓小宇連回家都無法喘息。',
+                keyPoint: '注意：在網路霸凌中，即使加害者只發了一張醜化圖片，但只要該貼文持續在網路上被轉傳、留言嘲笑，造成持續性的傷害，同樣符合「持續性」的特徵！'
+            },
+            {
+                id: 'intentional',
+                icon: '🎯',
+                en: 'Intentional Harm',
+                title: '二、意圖傷害',
+                color: 'rose',
+                summary: '行為人明知言行會造成對方身體、心理或社交上的痛苦，卻仍刻意為之。',
+                storyLink: '【劇中回顧】阿凱故意把小宇作業丟在回收桶旁、偷拍醜照並做成梗圖公審，被抗議後還反嗆「開不起玩笑」，這就是明確的惡意傷害。',
+                keyPoint: '辨識關鍵：不要被「我只是開玩笑」、「大家都在笑」這類藉口迷惑。真正的幽默建立在彼此尊重上，明知會使人受辱卻故意為之，就是意圖傷害。'
+            },
+            {
+                id: 'power',
+                icon: '⚖️',
+                en: 'Power Imbalance',
+                title: '三、權力不對等',
+                color: 'indigo',
+                summary: '雙方在體型、人數、社交地位、話語權或網路聲量上存在懸殊差距。',
+                storyLink: '【劇中回顧】阿凱是班級風雲人物且有一群跟班附和，小宇則是剛轉學、缺乏人際支持的新生，導致小宇無論反駁或沉默都難以靠自己制止霸凌。',
+                keyPoint: '為什麼受凌者需要外界協助？正因為「權力不對等」，要求受凌者「自己勇敢反擊回去」往往是不切實際的，此時師長、輔導室與正義旁觀者的介入至關重要！'
+            }
+        ];
+
+        // ==========================================
+        // 4. 第三階段：實戰辨識挑戰題庫
+        // ==========================================
+        const quizQuestions = [
+            {
+                qNum: 1,
+                scenario: '小美和小華是認識三年的好朋友。週三做自然科海報時，兩人因為意見不合大吵一架，互相說了幾句氣話，但隔天冷靜後兩人主動道歉並和好了。',
+                correctType: 'conflict', // 'conflict' 或 'bullying'
+                correctElements: [], // 皆不符合霸凌三要素
+                explanation: '這屬於「一般人際衝突」！雖然吵架時彼此都不開心，但雙方地位平等（無權力不對等）、屬於一時情緒激動（非長期刻意傷害），且隔天就和好了（無持續性）。'
+            },
+            {
+                qNum: 2,
+                scenario: '班上體型高大、且在社團很有影響力的學長，連續三個禮拜在午休時強迫身材瘦小的學弟幫他跑腿買飲料，如果不去就威脅要讓他在社團待不下去。',
+                correctType: 'bullying',
+                correctElements: ['persistence', 'intentional', 'power'],
+                explanation: '這完全符合「校園霸凌」！連續三週（持續性）、刻意威脅與剝削（意圖傷害），以及學長與體型/社團地位的差距（權力不對等），三項要素皆具備。'
+            },
+            {
+                qNum: 3,
+                scenario: '某位同學在學校匿名社群版上，連續兩週被同一群帳號每天發文造謠「偷東西、衛生習慣很差」，底下還有幾十則跟風嘲笑的留言，讓該同學不敢去上學。',
+                correctType: 'bullying',
+                correctElements: ['persistence', 'intentional', 'power'],
+                explanation: '這是典型的「網路霸凌」！連續兩週發文（持續性）、刻意造謠毀損名譽（意圖傷害），以及多數匿名帳號圍攻單一個人所造成的網路聲量與人數懸殊（權力不對等）。'
+            },
+            {
+                qNum: 4,
+                scenario: '大雄跑步時不小心撞倒了阿明，導致阿明的便當掉在地上打翻。大雄嚇了一跳，連忙蹲下來幫忙清理並不斷道歉，隔天還帶了小點心向阿明賠罪。',
+                correctType: 'conflict',
+                correctElements: [],
+                explanation: '這屬於「意外事故／一般衝突」！大雄並非故意撞倒便當（無意圖傷害），事後也積極道歉彌補（無持續性與權力壓迫），不屬於霸凌行為。'
+            }
+        ];
+
+        // ==========================================
+        // 5. 核心渲染與互動邏輯
+        // ==========================================
+        const appContainer = document.getElementById('app-container');
+
+        function updateNavIndicator() {
+            const stages = [
+                { id: 'nav-stage-1', active: state.currentScreen === 'stage1' || state.currentScreen === 'intro' },
+                { id: 'nav-stage-2', active: state.currentScreen === 'stage2' },
+                { id: 'nav-stage-3', active: state.currentScreen === 'stage3' || state.currentScreen === 'summary' }
+            ];
+            stages.forEach(s => {
+                const el = document.getElementById(s.id);
+                if (s.active) {
+                    el.className = 'px-2.5 py-1 rounded-full bg-indigo-600 text-white shadow-sm transition-colors';
+                } else {
+                    el.className = 'px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 transition-colors';
+                }
+            });
+        }
+
+        function setBodyTheme(className) {
+            document.body.classList.remove('stress-level-0', 'stress-level-1', 'stress-level-2', 'stress-level-hope');
+            document.body.classList.add(className);
+        }
+
+        // 渲染首頁介紹
+        function renderIntro() {
+            state.currentScreen = 'intro';
+            updateNavIndicator();
+            setBodyTheme('stress-level-0');
+
+            appContainer.innerHTML = `
+                <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-xl border border-white p-6 sm:p-10 max-w-3xl mx-auto animate-enter">
+                    <div class="flex flex-col md:flex-row items-center gap-6 mb-8">
+                        <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-gradient-to-br from-indigo-500 to-blue-600 p-3 shadow-lg shrink-0 flex items-center justify-center">
+                            ${avatars.xiaoyu}
+                        </div>
+                        <div class="text-center md:text-left">
+                            <span class="inline-block px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold mb-2">
+                                國中・高中互動式心理與輔導體驗課
+                            </span>
+                            <h2 class="text-2xl sm:text-3xl font-black text-slate-800 mb-2">
+                                轉角之後：校園互動體驗模擬器
+                            </h2>
+                            <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                                「這只是開玩笑，還是已經變成霸凌了？」<br>
+                                在接下來的體驗中，你將化身剛轉學的國中生<strong>「小宇」</strong>，經歷一週的校園日常，親身感受並辨識構成校園霸凌的三個關鍵要素。
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+                        <div class="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-4">
+                            <div class="text-2xl mb-1">🔄</div>
+                            <h3 class="font-bold text-amber-900 text-sm mb-1">1. 持續性</h3>
+                            <p class="text-xs text-amber-800/80 leading-relaxed">並非單一偶發事件，而是反覆、長期的累積。</p>
+                        </div>
+                        <div class="bg-rose-50/80 border border-rose-200/80 rounded-2xl p-4">
+                            <div class="text-2xl mb-1">🎯</div>
+                            <h3 class="font-bold text-rose-900 text-sm mb-1">2. 意圖傷害</h3>
+                            <p class="text-xs text-rose-800/80 leading-relaxed">明知會造成身心或社交痛苦，卻仍刻意為之。</p>
+                        </div>
+                        <div class="bg-indigo-50/80 border border-indigo-200/80 rounded-2xl p-4">
+                            <div class="text-2xl mb-1">⚖️</div>
+                            <h3 class="font-bold text-indigo-900 text-sm mb-1">3. 權力不對等</h3>
+                            <p class="text-xs text-indigo-800/80 leading-relaxed">人數、社交地位或聲量懸殊，使人難以獨自制止。</p>
+                        </div>
+                    </div>
+
+                    <button onclick="startStage1()" class="w-full py-4 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-lg shadow-lg shadow-indigo-200 transition-all cursor-pointer flex items-center justify-center gap-2">
+                        <span>開始體驗小宇的一週</span>
+                        <span>→</span>
+                    </button>
+                </div>
+            `;
+        }
+
+        // 啟動第一階段
+        function startStage1() {
+            state.currentScreen = 'stage1';
+            state.sceneIndex = 0;
+            state.stats = { energy: 85, support: 30, courage: 40 };
+            state.selectedRoute = null;
+            updateNavIndicator();
+            renderScene();
+        }
+
+        // 渲染狀態數值條元件
+        function renderStatsBar() {
+            const clamp = (val) => Math.max(5, Math.min(100, val));
+            const e = clamp(state.stats.energy);
+            const s = clamp(state.stats.support);
+            const c = clamp(state.stats.courage);
+
+            const energyColor = e > 50 ? 'bg-emerald-500' : (e > 30 ? 'bg-amber-500' : 'bg-rose-600');
+
+            return `
+                <div class="bg-white/90 backdrop-blur-md rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1.5">
+                            <span class="text-slate-700 flex items-center gap-1">🔋 心理能量</span>
+                            <span class="${e <= 30 ? 'text-rose-600 animate-pulse' : 'text-slate-600'}">${e}%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                            <div class="${energyColor} h-full rounded-full transition-all duration-700" style="width: ${e}%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1.5">
+                            <span class="text-slate-700 flex items-center gap-1">🤝 社交支持</span>
+                            <span class="text-slate-600">${s}%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                            <div class="bg-sky-500 h-full rounded-full transition-all duration-700" style="width: ${s}%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1.5">
+                            <span class="text-slate-700 flex items-center gap-1">🦁 求助勇氣</span>
+                            <span class="text-slate-600">${c}%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                            <div class="bg-indigo-500 h-full rounded-full transition-all duration-700" style="width: ${c}%"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 渲染第一階段劇情場景
+        function renderScene() {
+            const scene = storyScenes[state.sceneIndex];
+
+            // 週五動態結局處理
+            if (scene.isEnding) {
+                renderFridayEnding();
+                return;
+            }
+
+            setBodyTheme(scene.stressClass);
+
+            const chatHtml = scene.chatMessages.map(msg => {
+                if (msg.type === 'system' || msg.isMe === 'system') {
+                    return `<div class="text-center my-2"><span class="inline-block px-2.5 py-1 rounded-full bg-slate-200/80 text-slate-600 text-[11px]">${msg.text}</span></div>`;
+                }
+                return `
+                    <div class="flex flex-col items-start mb-2.5">
+                        <span class="text-[11px] text-slate-500 ml-1 mb-0.5">${msg.sender}</span>
+                        <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-sm px-3 py-2 text-xs text-slate-700 shadow-xs max-w-[90%]">
+                            ${msg.text}
+                        </div>
+                        <span class="text-[10px] text-slate-400 ml-1 mt-0.5">${msg.time || ''}</span>
+                    </div>
+                `;
+            }).join('');
+
+            const choicesHtml = scene.choices.map((choice, idx) => `
+                <button onclick="handleSceneChoice(${idx})" class="choice-btn w-full text-left p-4 rounded-2xl bg-white hover:bg-indigo-50/90 border-2 border-slate-200 hover:border-indigo-400 text-slate-800 text-sm sm:text-base font-medium shadow-xs cursor-pointer flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                    <span>${choice.text}</span>
+                </button>
+            `).join('');
+
+            appContainer.innerHTML = `
+                <div class="animate-enter">
+                    ${renderStatsBar()}
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                        <!-- 左側：主情境敘事與對話區 (7欄) -->
+                        <div class="lg:col-span-7 bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-7 shadow-lg border border-white flex flex-col justify-between">
+                            <div>
+                                <!-- 時間與地點標籤 -->
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+                                    <span class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-bold shadow-xs">
+                                        ${scene.day}
+                                    </span>
+                                    <span class="text-xs text-slate-500 font-medium">
+                                        📍 ${scene.location}
+                                    </span>
+                                </div>
+
+                                <!-- 情境旁白 -->
+                                <p class="text-slate-700 text-sm sm:text-base leading-relaxed mb-5 bg-slate-50/90 p-4 rounded-2xl border border-slate-200/70">
+                                    ${scene.narration}
+                                </p>
+
+                                <!-- 角色對話框 -->
+                                <div class="flex items-start gap-3.5 mb-6 bg-gradient-to-r from-slate-100 to-white p-4 rounded-2xl border border-slate-200">
+                                    <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden shrink-0 shadow-sm border border-white">
+                                        ${avatars[scene.avatar]}
+                                    </div>
+                                    <div>
+                                        <div class="text-xs font-bold text-slate-500 mb-1">${scene.speaker}</div>
+                                        <p class="text-slate-800 font-medium text-sm sm:text-base leading-snug">
+                                            ${scene.dialogue}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 互動選項區 -->
+                            <div>
+                                <div class="text-xs font-bold text-indigo-700 mb-2.5 flex items-center gap-1.5">
+                                    <span>👇 請選擇你的反應與行動：</span>
+                                </div>
+                                <div class="space-y-3">
+                                    ${choicesHtml}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 右側：模擬手機班級群組視窗 (5欄) -->
+                        <div class="lg:col-span-5 flex flex-col">
+                            <div class="bg-slate-800 rounded-[2rem] p-3 shadow-xl border-4 border-slate-700 flex-grow flex flex-col max-h-[460px]">
+                                <!-- 手機頂部聽筒與狀態列 -->
+                                <div class="flex items-center justify-between px-3 py-1.5 text-[11px] text-slate-300">
+                                    <span>19:30</span>
+                                    <div class="w-16 h-3.5 bg-slate-950 rounded-full"></div>
+                                    <span>5G 🔋</span>
+                                </div>
+                                <!-- 聊天室標題列 -->
+                                <div class="bg-slate-700/90 text-white px-4 py-2.5 rounded-t-2xl flex items-center justify-between">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                                        <span class="font-bold text-xs sm:text-sm">803班級群組 (32)</span>
+                                    </div>
+                                    <span class="text-[11px] text-slate-300">手機即時訊息</span>
+                                </div>
+                                <!-- 訊息滾動區 -->
+                                <div class="bg-slate-100 flex-grow p-3.5 overflow-y-auto chat-scroll rounded-b-2xl">
+                                    ${chatHtml}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 處理玩家選項點擊
+        function handleSceneChoice(choiceIndex) {
+            const scene = storyScenes[state.sceneIndex];
+            const choice = scene.choices[choiceIndex];
+
+            // 更新數值
+            state.stats.energy = Math.max(5, Math.min(100, state.stats.energy + choice.statDelta.energy));
+            state.stats.support = Math.max(5, Math.min(100, state.stats.support + choice.statDelta.support));
+            state.stats.courage = Math.max(5, Math.min(100, state.stats.courage + choice.statDelta.courage));
+
+            if (choice.id) {
+                state.selectedRoute = choice.id;
+            }
+
+            // 彈出覺察提示卡或選擇結果回饋
+            const modal = document.getElementById('awareness-modal');
+            const modalIcon = document.getElementById('modal-icon');
+            const modalBadge = document.getElementById('modal-badge');
+            const modalTitle = document.getElementById('modal-title');
+            const modalBody = document.getElementById('modal-body');
+            const closeBtn = document.getElementById('modal-close-btn');
+
+            if (choice.awareness) {
+                modalIcon.textContent = choice.awareness.icon;
+                modalBadge.textContent = choice.awareness.badge;
+                modalTitle.textContent = choice.awareness.title;
+                modalBody.innerHTML = `
+                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 text-xs sm:text-sm mb-3">
+                        <strong>你的選擇結果：</strong>${choice.feedback}
+                    </div>
+                    ${choice.awareness.content}
+                `;
+            } else {
+                // 週四抉擇的即時回饋
+                modalIcon.textContent = (choice.id === 'teacher' || choice.id === 'friend') ? '🌟' : '🌧️';
+                modalBadge.textContent = '關鍵抉擇回饋';
+                modalTitle.textContent = (choice.id === 'teacher' || choice.id === 'friend') ? '你跨出了改變現況的一步！' : '獨自承受讓壓力持續累積';
+                modalBody.innerHTML = `<p>${choice.feedback}</p>`;
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            closeBtn.onclick = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                state.sceneIndex++;
+                renderScene();
+            };
+        }
+
+        // 渲染週五動態結局
+        function renderFridayEnding() {
+            const isPositive = state.selectedRoute === 'teacher' || state.selectedRoute === 'friend';
+            setBodyTheme(isPositive ? 'stress-level-hope' : 'stress-level-2');
+
+            let endingData = {};
+            if (state.selectedRoute === 'teacher') {
+                endingData = {
+                    badge: '結局 A｜打破沉默的轉機',
+                    title: '證據與支持，成為保護你的力量',
+                    avatar: 'teacher',
+                    speaker: '班導師 ＆ 輔導室林老師',
+                    dialogue: '「小宇，謝謝你這麼勇敢把這些截圖與經過告訴我們。這不是你的錯，學校會立刻啟動反霸凌處理機制保護你，也會對阿凱進行嚴正的輔導與處置。」',
+                    story: '在導師與輔導老師的介入下，阿凱被要求撤下群組不當照片並正式道歉，學校也召開了班級輔導課程討論尊重與網路界線。週五放學時，陽光灑在走廊上，小晴笑著約你下週一起吃午餐，你終於久違地鬆了一口氣。',
+                    lesson: '💡 關鍵啟示：面對「權力不對等」的霸凌，保留證據並尋求師長與友善同儕的支持，才是打破孤立最有效的方式！'
+                };
+            } else if (state.selectedRoute === 'friend') {
+                endingData = {
+                    badge: '結局 B｜不再孤單的同盟',
+                    title: '同儕的支持點亮了求助的勇氣',
+                    avatar: 'xiaqing',
+                    speaker: '鄰座同學・小晴',
+                    dialogue: '「你看，我有幫你把這幾天的對話都備份好了！下週一早自習，我陪你一起去輔導室找老師，我們一起面對。」',
+                    story: '雖然這週還沒正式向師長通報，但向小晴傾訴後，你發現自己並不是全班都討厭的怪人。小晴的陪伴與幫你保留的截圖，讓你重新找回了「求助勇氣」，準備好在下週一正式尋求大人協助。',
+                    lesson: '💡 關鍵啟示：正義旁觀者的伸出援手能大幅降低受凌者的無助感；下一步，記得把證據交給信任的師長或輔導室，讓專業力量介入！'
+                };
+            } else {
+                endingData = {
+                    badge: '結局 C｜孤立無援的週末',
+                    title: '沉默與討好，無法阻止霸凌的持續',
+                    avatar: 'xiaoyu',
+                    speaker: '週五傍晚的小宇',
+                    dialogue: '「一週結束了，但手機裡的嘲笑訊息還在繼續……想到下週一還要再去學校，我真的好害怕。」',
+                    story: '因為選擇了獨自吞忍（或試圖討好），阿凱與跟班認為你不會反抗，把嘲笑與使喚當成了日常習慣。週五放學時，你的心理能量幾乎見底，週末也籠罩在焦慮之中。',
+                    lesson: '💡 關鍵啟示：霸凌不會因為「忍一忍」或「討好對方」就自動消失。當對方擁有權力優勢且刻意持續傷害時，請務必向師長、家人或撥打 1953 專線求助！'
+                };
+            }
+
+            appContainer.innerHTML = `
+                <div class="animate-enter max-w-3xl mx-auto">
+                    ${renderStatsBar()}
+
+                    <div class="bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-9 shadow-xl border border-white">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <span class="px-3.5 py-1 rounded-full ${isPositive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-800'} text-xs font-bold">
+                                ${endingData.badge}
+                            </span>
+                            <span class="text-xs text-slate-500 font-medium">週五｜第一階段體驗完成</span>
+                        </div>
+
+                        <h2 class="text-2xl sm:text-3xl font-black text-slate-800 mb-4">
+                            ${endingData.title}
+                        </h2>
+
+                        <p class="text-slate-700 text-sm sm:text-base leading-relaxed mb-5 bg-slate-50 p-4 rounded-2xl border border-slate-200/70">
+                            ${endingData.story}
+                        </p>
+
+                        <div class="flex items-start gap-4 mb-6 bg-indigo-50/70 p-4 rounded-2xl border border-indigo-100">
+                            <div class="w-14 h-14 rounded-2xl overflow-hidden shrink-0 shadow-sm border border-white">
+                                ${avatars[endingData.avatar]}
+                            </div>
+                            <div>
+                                <div class="text-xs font-bold text-indigo-700 mb-1">${endingData.speaker}</div>
+                                <p class="text-slate-800 font-medium text-sm sm:text-base">${endingData.dialogue}</p>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl ${isPositive ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-rose-50 border-rose-200 text-rose-900'} border text-sm font-medium mb-7">
+                            ${endingData.lesson}
+                        </div>
+
+                        <button onclick="startStage2()" class="w-full py-4 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base sm:text-lg shadow-lg shadow-indigo-200 transition-all cursor-pointer flex items-center justify-center gap-2">
+                            <span>進入第二階段：拆解霸凌三要素圖鑑</span>
+                            <span>→</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // 6. 第二階段：核心概念互動解析（霸凌三要素圖鑑）
+        // ==========================================
+        function startStage2() {
+            state.currentScreen = 'stage2';
+            updateNavIndicator();
+            setBodyTheme('stress-level-0');
+            renderConceptCards();
+        }
+
+        function renderConceptCards() {
+            const cardsHtml = coreConcepts.map(c => {
+                const isViewed = state.viewedConcepts.has(c.id);
+                const colorMap = {
+                    amber: { bg: 'bg-amber-50', border: 'border-amber-200', badge: 'bg-amber-100 text-amber-800', btn: 'bg-amber-500 hover:bg-amber-600' },
+                    rose: { bg: 'bg-rose-50', border: 'border-rose-200', badge: 'bg-rose-100 text-rose-800', btn: 'bg-rose-500 hover:bg-rose-600' },
+                    indigo: { bg: 'bg-indigo-50', border: 'border-indigo-200', badge: 'bg-indigo-100 text-indigo-800', btn: 'bg-indigo-600 hover:bg-indigo-700' }
+                }[c.color];
+
+                return `
+                    <div class="bg-white rounded-3xl p-6 shadow-md border-2 ${isViewed ? 'border-emerald-400' : 'border-slate-100'} flex flex-col justify-between transition-all hover:shadow-lg">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-3xl">${c.icon}</span>
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${isViewed ? 'bg-emerald-100 text-emerald-700' : colorMap.badge}">
+                                    ${isViewed ? '✓ 已檢視解析' : c.en}
+                                </span>
+                            </div>
+                            <h3 class="text-xl font-black text-slate-800 mb-2">${c.title}</h3>
+                            <p class="text-sm text-slate-600 font-medium mb-4 leading-relaxed">
+                                ${c.summary}
+                            </p>
+
+                            <div class="${isViewed ? 'block animate-enter' : 'hidden'} space-y-3 mt-4 pt-4 border-t border-slate-100">
+                                <div class="${colorMap.bg} ${colorMap.border} border rounded-2xl p-3.5 text-xs text-slate-700 leading-relaxed">
+                                    ${c.storyLink}
+                                </div>
+                                <div class="bg-slate-50 rounded-2xl p-3.5 text-xs text-slate-700 leading-relaxed border border-slate-200/70">
+                                    ${c.keyPoint}
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="inspectConcept('${c.id}')" class="mt-5 w-full py-2.5 px-4 rounded-xl ${isViewed ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : colorMap.btn + ' text-white'} font-bold text-sm transition-colors cursor-pointer">
+                            ${isViewed ? '已展開劇情對照' : '點擊檢視劇情對照與重點'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            const allViewed = state.viewedConcepts.size === 3;
+
+            appContainer.innerHTML = `
+                <div class="animate-enter">
+                    <div class="text-center max-w-2xl mx-auto mb-7">
+                        <span class="inline-block px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold mb-2">
+                            第二階段｜核心概念圖鑑
+                        </span>
+                        <h2 class="text-2xl sm:text-3xl font-black text-slate-800 mb-2">
+                            構成校園霸凌的三個核心要素
+                        </h2>
+                        <p class="text-sm sm:text-base text-slate-600">
+                            請點擊下方三張圖鑑卡片，檢視它們如何出現在小宇的故事中（需全部檢視後才能進入實戰測驗）。
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+                        ${cardsHtml}
+                    </div>
+
+                    <div class="max-w-xl mx-auto text-center">
+                        <button onclick="startStage3()" ${allViewed ? '' : 'disabled'} class="w-full py-4 px-6 rounded-2xl font-bold text-base sm:text-lg transition-all flex items-center justify-center gap-2 ${allViewed ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-200 cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}">
+                            <span>${allViewed ? '進入第三階段：實戰辨識挑戰' : `請先點擊檢視所有卡片 (${state.viewedConcepts.size}/3)`}</span>
+                            <span>→</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function inspectConcept(id) {
+            state.viewedConcepts.add(id);
+            renderConceptCards();
+        }
+
+        // ==========================================
+        // 7. 第三階段：實戰辨識挑戰（「這是衝突還是霸凌？」）
+        // ==========================================
+        function startStage3() {
+            state.currentScreen = 'stage3';
+            state.quizIndex = 0;
+            state.quizScore = 0;
+            state.quizAnswers = [];
+            updateNavIndicator();
+            renderQuizQuestion();
+        }
+
+        let currentSelectedElements = new Set();
+        let currentSelectedType = null;
+        let quizSubmitted = false;
+
+        function renderQuizQuestion() {
+            currentSelectedElements = new Set();
+            currentSelectedType = null;
+            quizSubmitted = false;
+
+            const q = quizQuestions[state.quizIndex];
+
+            appContainer.innerHTML = `
+                <div class="animate-enter max-w-3xl mx-auto">
+                    <div class="bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-9 shadow-xl border border-white">
+                        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                            <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold">
+                                第三階段｜實戰辨識挑戰 (${q.qNum} / ${quizQuestions.length})
+                            </span>
+                            <span class="text-xs font-bold text-slate-500">目前答對：${state.quizScore} 題</span>
+                        </div>
+
+                        <h3 class="text-lg sm:text-xl font-bold text-slate-800 mb-3">
+                            請閱讀以下校園情境，並完成兩步驟判斷：
+                        </h3>
+
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 text-slate-800 text-sm sm:text-base leading-relaxed mb-6 font-medium">
+                            「${q.scenario}」
+                        </div>
+
+                        <!-- 步驟一：勾選符合的要素 -->
+                        <div class="mb-6">
+                            <div class="text-xs font-bold text-slate-600 mb-2.5">
+                                步驟 1：這個情境符合哪些霸凌核心要素？（可複選，若皆無則不需勾選）
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <button type="button" id="el-btn-persistence" onclick="toggleQuizElement('persistence')" class="p-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2">
+                                    <span>🔄 持續性</span>
+                                </button>
+                                <button type="button" id="el-btn-intentional" onclick="toggleQuizElement('intentional')" class="p-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2">
+                                    <span>🎯 意圖傷害</span>
+                                </button>
+                                <button type="button" id="el-btn-power" onclick="toggleQuizElement('power')" class="p-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2">
+                                    <span>⚖️ 權力不對等</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 步驟二：判斷類型 -->
+                        <div class="mb-6">
+                            <div class="text-xs font-bold text-slate-600 mb-2.5">
+                                步驟 2：綜合以上特徵，這屬於哪一種情況？（必選）
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <button type="button" id="type-btn-conflict" onclick="selectQuizType('conflict')" class="p-4 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 text-sm sm:text-base font-bold transition-all cursor-pointer">
+                                    🤝 一般人際衝突 / 意外
+                                </button>
+                                <button type="button" id="type-btn-bullying" onclick="selectQuizType('bullying')" class="p-4 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 text-sm sm:text-base font-bold transition-all cursor-pointer">
+                                    🚨 校園霸凌事件
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 解析回饋區 (送出後顯示) -->
+                        <div id="quiz-feedback-box" class="hidden mb-6 p-4 rounded-2xl text-sm leading-relaxed"></div>
+
+                        <!-- 送出 / 下一題按鈕 -->
+                        <button id="quiz-action-btn" onclick="submitQuizAnswer()" class="w-full py-4 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base shadow-lg shadow-indigo-200 transition-all cursor-pointer">
+                            送出判斷結果
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function toggleQuizElement(el) {
+            if (quizSubmitted) return;
+            const btn = document.getElementById(`el-btn-${el}`);
+            if (currentSelectedElements.has(el)) {
+                currentSelectedElements.delete(el);
+                btn.className = 'p-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2';
+            } else {
+                currentSelectedElements.add(el);
+                btn.className = 'p-3 rounded-xl border-2 border-indigo-500 bg-indigo-50 text-indigo-800 text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 shadow-xs';
+            }
+        }
+
+        function selectQuizType(type) {
+            if (quizSubmitted) return;
+            currentSelectedType = type;
+            const conflictBtn = document.getElementById('type-btn-conflict');
+            const bullyingBtn = document.getElementById('type-btn-bullying');
+
+            conflictBtn.className = type === 'conflict'
+                ? 'p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 text-sm sm:text-base font-bold transition-all cursor-pointer shadow-xs'
+                : 'p-4 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 text-sm sm:text-base font-bold transition-all cursor-pointer';
+
+            bullyingBtn.className = type === 'bullying'
+                ? 'p-4 rounded-2xl border-2 border-rose-500 bg-rose-50 text-rose-900 text-sm sm:text-base font-bold transition-all cursor-pointer shadow-xs'
+                : 'p-4 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 text-sm sm:text-base font-bold transition-all cursor-pointer';
+        }
+
+        function submitQuizAnswer() {
+            const feedbackBox = document.getElementById('quiz-feedback-box');
+            const actionBtn = document.getElementById('quiz-action-btn');
+
+            if (!currentSelectedType) {
+                feedbackBox.className = 'mb-6 p-3.5 rounded-2xl text-sm bg-amber-50 border border-amber-300 text-amber-900 font-medium block';
+                feedbackBox.textContent = '⚠️ 請先完成「步驟 2」：選擇這是「一般人際衝突」還是「校園霸凌事件」喔！';
+                return;
+            }
+
+            if (!quizSubmitted) {
+                quizSubmitted = true;
+                const q = quizQuestions[state.quizIndex];
+
+                // 檢查類型與要素是否完全正確
+                const typeCorrect = currentSelectedType === q.correctType;
+                const elementsCorrect = currentSelectedElements.size === q.correctElements.length &&
+                    q.correctElements.every(el => currentSelectedElements.has(el));
+
+                const isAllCorrect = typeCorrect && elementsCorrect;
+                if (isAllCorrect) {
+                    state.quizScore++;
+                }
+
+                feedbackBox.className = `mb-6 p-4 rounded-2xl text-sm leading-relaxed border block animate-enter ${
+                    isAllCorrect
+                        ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                        : 'bg-amber-50 border-amber-300 text-amber-950'
+                }`;
+
+                const statusHeader = isAllCorrect
+                    ? '🎉 判斷完全正確！你精準掌握了霸凌三要素的辨識標準。'
+                    : (typeCorrect
+                        ? '💡 類別判斷正確！不過在「核心要素」的勾選上還有一點小差異，來看看解析：'
+                        : '🧐 差一點點！讓我們一起對照三個核心要素來檢視這個情境：');
+
+                feedbackBox.innerHTML = `
+                    <div class="font-bold text-base mb-1.5">${statusHeader}</div>
+                    <p>${q.explanation}</p>
+                `;
+
+                actionBtn.textContent = state.quizIndex < quizQuestions.length - 1 ? '下一題 →' : '查看學習總結與行動指南 →';
+            } else {
+                // 前往下一題或結尾指南
+                if (state.quizIndex < quizQuestions.length - 1) {
+                    state.quizIndex++;
+                    renderQuizQuestion();
+                } else {
+                    renderSummary();
+                }
+            }
+        }
+
+        // ==========================================
+        // 8. 結尾行動指南與資源總結
+        // ==========================================
+        function renderSummary() {
+            state.currentScreen = 'summary';
+            updateNavIndicator();
+            setBodyTheme('stress-level-hope');
+
+            appContainer.innerHTML = `
+                <div class="animate-enter max-w-4xl mx-auto">
+                    <div class="bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-10 shadow-xl border border-white">
+                        <div class="text-center mb-8">
+                            <span class="inline-block px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold mb-2">
+                                恭喜完成《轉角之後》全部課程體驗！
+                            </span>
+                            <h2 class="text-2xl sm:text-3xl font-black text-slate-800 mb-2">
+                                你的反霸凌行動指南
+                            </h2>
+                            <p class="text-slate-600 text-sm sm:text-base">
+                                實戰辨識測驗得分：<strong class="text-indigo-600 text-lg">${state.quizScore} / ${quizQuestions.length}</strong> 題｜你已經具備辨識霸凌三要素的能力！
+                            </p>
+                        </div>
+
+                        <!-- 雙欄行動建議：當事人 vs 旁觀者 -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-7">
+                            <div class="bg-indigo-50/80 border border-indigo-200 rounded-2xl p-5">
+                                <h3 class="font-bold text-indigo-900 text-base sm:text-lg mb-3 flex items-center gap-2">
+                                    <span>🛡️</span> 如果你正經歷類似困境
+                                </h3>
+                                <ul class="space-y-2.5 text-xs sm:text-sm text-indigo-950/90 leading-relaxed">
+                                    <li class="flex items-start gap-2">
+                                        <span class="font-bold text-indigo-600">1.</span>
+                                        <span><strong>告訴自己「這不是你的錯」</strong>：不要因為別人的惡意而否定自己的價值，也不要試圖用討好來換取和平。</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <span class="font-bold text-indigo-600">2.</span>
+                                        <span><strong>完整保留證據</strong>：將群組對話、貼文截圖（包含時間與帳號），並寫下每次發生的日期、地點與目擊者。</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <span class="font-bold text-indigo-600">3.</span>
+                                        <span><strong>向信任的大人求助</strong>：找導師、輔導室老師、家長或學務處通報，讓具備權力與專業的大人介入保護你。</span>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-5">
+                                <h3 class="font-bold text-emerald-900 text-base sm:text-lg mb-3 flex items-center gap-2">
+                                    <span>🌟</span> 如果你是看見這一切的旁觀者
+                                </h3>
+                                <ul class="space-y-2.5 text-xs sm:text-sm text-emerald-950/90 leading-relaxed">
+                                    <li class="flex items-start gap-2">
+                                        <span class="font-bold text-emerald-600">1.</span>
+                                        <span><strong>不附和、不轉傳</strong>：不在群組裡按讚、笑鬧或轉傳醜化同學的迷因圖，拒絕成為霸凌者的觀眾與幫兇。</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <span class="font-bold text-emerald-600">2.</span>
+                                        <span><strong>私下給予溫暖支持</strong>：像劇中的「小晴」一樣，私下傳訊息關心受凌同學，讓他知道「有人站在你這邊」。</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <span class="font-bold text-emerald-600">3.</span>
+                                        <span><strong>協助截圖並陪同通報</strong>：在保護自身安全的前提下，協助保留證據並陪同同學向輔導室或師長反映。</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- 台灣教育部 1953 專線資訊卡 -->
+                        <div class="bg-gradient-to-r from-amber-500 to-orange-500 rounded-2xl p-5 sm:p-6 text-white shadow-lg mb-7 flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div>
+                                <div class="text-xs font-bold uppercase tracking-wider text-amber-100 mb-1">24小時免付費求助資源</div>
+                                <h4 class="text-xl sm:text-2xl font-black mb-1">教育部反霸凌專線：1953</h4>
+                                <p class="text-xs sm:text-sm text-amber-50">
+                                    無論你是受凌者、家長或旁觀同學，隨時都能撥打 1953 獲得專業諮詢與通報協助。
+                                </p>
+                            </div>
+                            <div class="bg-white/20 backdrop-blur-xs px-5 py-3 rounded-2xl text-center shrink-0 border border-white/30">
+                                <div class="text-xs text-amber-100">手機市話直撥</div>
+                                <div class="text-3xl font-black tracking-widest">1953</div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <button onclick="renderIntro()" class="flex-1 py-3.5 px-6 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm sm:text-base transition-colors cursor-pointer">
+                                ↺ 重新體驗不同劇情路線
+                            </button>
+                            <button onclick="startStage3()" class="flex-1 py-3.5 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm sm:text-base shadow-md transition-colors cursor-pointer">
+                                再次挑戰實戰辨識測驗
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 啟動遊戲
+        window.onload = function() {
+            renderIntro();
+        };
+    </script>
+</body>
+</html>
